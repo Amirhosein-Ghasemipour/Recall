@@ -8,19 +8,21 @@ import { isDue } from './domain/leitner'
 import { loadState, readRaw, saveState } from './storage'
 import { DeckEditor, DeckIcon } from './Editors'
 import { Cards } from './Cards'
+import { Study, StudyButton } from './Study'
 import './app.css'
 
 type LibraryProps = { state: AppState; commit: (next: AppState) => void; now: number }
 
-function Library({ state, now, create }: Pick<LibraryProps, 'state' | 'now'> & { create: () => void }) {
+function Library({ state, now, commit, create }: LibraryProps & { create: () => void }) {
   const [query, setQuery] = useState('')
   const decks = state.decks.filter(d => d.name.toLowerCase().includes(query.trim().toLowerCase()))
-  const counts = new Map(state.decks.map(d => [d.id, { total: 0, due: 0 }]))
+  const counts = new Map(state.decks.map(d => [d.id, { total: 0, due: 0, next: Infinity }]))
   let due = 0
   for (const card of state.cards) {
     const count = counts.get(card.deckId)
     if (!count) continue
     count.total++
+    count.next = Math.min(count.next, card.nextReviewAt)
     if (isDue(card, now)) {
       count.due++
       due++
@@ -54,12 +56,19 @@ function Library({ state, now, create }: Pick<LibraryProps, 'state' | 'now'> & {
         <div className="grid">
           {decks.map(deck => {
             const count = counts.get(deck.id)
-            return <Link key={deck.id} to={deckPath(deck)} className="deck">
-              <DeckIcon deck={deck} />
-              <h3>{deck.name}</h3>
-              <span>{count?.total} {count?.total === 1 ? 'card' : 'cards'}</span>
-              <span className="due">{count?.due} due</span>
-            </Link>
+            if (!count) return null
+            return <article className="deckTile" key={deck.id}>
+              <Link to={deckPath(deck)} className="deck">
+                <DeckIcon deck={deck} />
+                <h3>{deck.name}</h3>
+                <span>{count.total} {count.total === 1 ? 'card' : 'cards'}</span>
+                <span className="due">{count.due} due</span>
+              </Link>
+              {count.due || state.session?.deckId === deck.id ?
+                <StudyButton state={state} deck={deck} commit={commit} /> :
+                <Link className="nextReview" to={deckPath(deck)}>{count.total ?
+                  'Next review · ' + new Date(count.next).toLocaleString() : 'Add your first card'}</Link>}
+            </article>
           })}
         </div>
         {!decks.length && <p className="notice">No decks match this search.</p>}
@@ -167,6 +176,9 @@ function App() {
   }
 
   const props = { state, commit, now }
+  if (pathname === '/study') return <div className="app studying" data-theme={state.settings.theme}>
+    <Study {...props} />
+  </div>
   return <div className="app" data-theme={state.settings.theme}>
     <aside>
       <Link to="/" className="brand"><img src="/recall.svg" width="34" height="34" alt="" />Recall</Link>
@@ -185,6 +197,7 @@ function App() {
       {!issue && !saveError && <small><HardDrive />Saved on this device</small>}
     </aside>
     <main>
+      {state.session && <Link className="back" to="/study">Resume unfinished session →</Link>}
       {issue === 'corrupt' && <div role="alert" className="warning">
         Recall couldn’t read your library. The original is safe until you confirm a replacement.
         <button onClick={downloadOriginal}>Download original</button>

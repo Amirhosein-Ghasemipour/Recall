@@ -7,6 +7,7 @@ import { deleteBasicCard, deleteDeck } from './domain/library'
 import { removeClozeCard } from './domain/cloze'
 import { CardEditor, ConfirmDelete, DeckEditor, DeckIcon, Dialog } from './Editors'
 import { Flashcard } from './Flashcard'
+import { StudyButton } from './Study'
 
 type Action = { type: 'add' | 'editDeck' | 'deleteDeck' }
   | { type: 'edit' | 'preview' | 'delete'; card: Card }
@@ -31,6 +32,7 @@ export function Cards({ state, now, deck, commit }: {
   const close = () => setAction(null)
   const props = { state, commit, close }
   const cards = deck ? state.cards.filter(c => c.deckId === deck.id) : state.cards
+  const next = cards.reduce((time, card) => Math.min(time, card.nextReviewAt), Infinity)
   const names = new Map(state.decks.map(d => [d.id, d.name]))
   const search = query.trim().toLowerCase()
   const results = cards.filter(card =>
@@ -46,10 +48,14 @@ export function Cards({ state, now, deck, commit }: {
         <div className="actions">
           <button aria-label="Edit deck" title="Edit deck" onClick={() => setAction({ type: 'editDeck' })}><Pencil /></button>
           <button aria-label="Delete deck" title="Delete deck" onClick={() => setAction({ type: 'deleteDeck' })}><Trash2 /></button>
-          {cards.length > 0 && <button className="primary" onClick={() => setAction({ type: 'add' })}><Plus />Add card</button>}
+          {cards.length > 0 && <button className="secondary" onClick={() => setAction({ type: 'add' })}><Plus />Add card</button>}
+          {(next <= now || deck.id === state.session?.deckId) && <StudyButton state={state} deck={deck} commit={commit} />}
         </div>
       </div>
     </> : <h1>All cards</h1>}
+    {deck && cards.length > 0 && next > now && <p className="nextReview">
+      No cards due. Next review · {new Date(next).toLocaleString()}
+    </p>}
     {cards.length === 0 ?
       <section className="empty">
         <img src="/first-deck.svg" width="216" height="138" alt="" />

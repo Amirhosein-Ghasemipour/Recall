@@ -4,7 +4,11 @@ Recall is a browser-based flashcard app built with React, TypeScript and Vite. I
 
 Create a deck and open it to add cards. Choose **Basic** for a question and answer, or **Cloze** to turn each blank in a sentence like `The capital of [[France]] is [[Paris]].` into a separate card. Click a card to preview it. **All cards** combines text search with a due-status filter.
 
-The library and settings are saved in this browser’s local storage for the current site. If saved data is unreadable, download the original before confirming a replacement. Study sessions are still in development.
+Select **Study** on a deck with due cards. **Normal** lets you review at your own pace. **Timed** gives you 15 seconds per card, including time spent viewing the answer. Press Space to reveal, 1 for **Missed it** or 2 for **Got it**. In normal sessions, use Ctrl+Z to undo and Ctrl+Y to redo. Use Esc to end a session early and see your results.
+
+The library, settings and unfinished session are saved in this browser’s local storage for the current site. Reloading restores the current card, resets its timer and clears Undo and Redo history. If saved data is unreadable, download the original before confirming a replacement.
+
+For quick verification, enable **Test Mode** in Settings. Future grades schedule reviews in minutes instead of days. The timed study limit stays at 15 seconds.
 
 ## Run locally
 
