@@ -2,7 +2,9 @@
 
 Recall is a browser-based flashcard app built with React, TypeScript and Vite. It uses the [Leitner method](PRD.md#leitner-scheduling-and-test-mode) to schedule reviews.
 
-The current preview shows one sample card. Select **Show answer** to reveal the answer, then **Back to question** to hide it. The preview follows your system theme and does not save data.
+Create a deck and open it to add cards. Choose **Basic** for a question and answer, or **Cloze** to turn each blank in a sentence like `The capital of [[France]] is [[Paris]].` into a separate card. Click a card to preview it. **All cards** combines text search with a due-status filter.
+
+The library and settings are saved in this browser’s local storage for the current site. If saved data is unreadable, download the original before confirming a replacement. Study sessions are still in development.
 
 ## Run locally
 
