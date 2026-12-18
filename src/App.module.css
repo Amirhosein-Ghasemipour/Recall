@@ -1,0 +1,95 @@
+:root {
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  color-scheme: light dark;
+  --accent: #6366f1;
+  --ink: light-dark(#191a27, #f7f7fb);
+  --muted: light-dark(#626579, #b0b2c4);
+  --surface: light-dark(white, #22232c);
+  --border: light-dark(#e2e3ed, #383945);
+  --label: light-dark(#5045cc, #adaaff);
+  background: light-dark(#f7f8fb, #14151b);
+  color: var(--ink);
+}
+
+body, h1, h2, p { margin: 0; }
+
+.preview {
+  min-height: 100svh;
+  width: min(36rem, 90%);
+  margin: auto;
+  display: grid;
+  align-content: center;
+  gap: 2rem;
+  padding-block: 2rem;
+  box-sizing: border-box;
+}
+
+.preview h1, .preview header, .preview button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.preview h1 {
+  justify-self: center;
+  font-size: 1.75rem;
+  letter-spacing: -0.055em;
+}
+
+.preview header {
+  margin: 0 0.5rem 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.preview header svg { color: var(--label); }
+.preview header span { margin-left: auto; color: var(--muted); font-weight: 400; }
+
+.card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+  min-height: 12rem;
+  padding: clamp(1.5rem, 6vw, 3rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 0 -2px var(--surface), 0 6px 0 -1px var(--border),
+    0 12px 0 -4px var(--surface), 0 12px 0 -3px var(--border), 0 16px 36px #1618440d;
+}
+
+.card h2 {
+  color: var(--label);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.13em;
+}
+
+.card p {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  text-wrap: balance;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.preview button {
+  justify-self: center;
+  justify-content: center;
+  min-width: 13rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #4f46e5;
+  color: white;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.preview button:hover { background: #4338ca; }
+.preview button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
