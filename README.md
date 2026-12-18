@@ -10,6 +10,12 @@ The library, settings and unfinished session are saved in this browser’s local
 
 For quick verification, enable **Test Mode** in Settings. Future grades schedule reviews in minutes instead of days. The timed study limit stays at 15 seconds.
 
+Choose **Written quiz** in a deck to practice every card, including cards due later. Answers are case-sensitive. Leading and trailing whitespace is ignored. The quiz shows the correct answer after each submission and lists missed questions at the end. It leaves grades, schedules and any unfinished study session unchanged.
+
+## Back up or transfer your library
+
+In **Settings**, choose **Export JSON** to download `recall-backup.json`. The file contains decks, cards with their schedules, and Cloze source text. Use **Import JSON** to select a Recall backup and review the deck and card counts. Confirming **Replace library** replaces all decks and cards and clears the unfinished session. Your theme and Test Mode preference stay unchanged. Canceling or selecting an invalid backup leaves your data intact.
+
 ## Run locally
 
 Use Node.js 24 with Corepack. Run these commands from the repository root.

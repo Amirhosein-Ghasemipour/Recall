@@ -1,19 +1,22 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { HashRouter, Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router'
+import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import { Check, Copy, Layers, Monitor, Moon, Plus, Search, Settings, Sun, HardDrive } from 'lucide-react'
 import '@fontsource-variable/geist'
-import type { AppState, Deck, Theme } from './domain/model'
+import type { AppState, Deck, StudySession, Theme } from './domain/model'
 import { isDue } from './domain/leitner'
-import { loadState, readRaw, saveState } from './storage'
+import { loadState, saveState } from './storage'
 import { DeckEditor, DeckIcon } from './Editors'
 import { Cards } from './Cards'
-import { Study, StudyButton } from './Study'
+import { Study, StudyButton, type StudyProps } from './Study'
+import { StudyResults } from './StudyView'
+import { Quiz } from './Quiz'
+import { Backups, RecoveryNotice } from './Backups'
 import './app.css'
 
-type LibraryProps = { state: AppState; commit: (next: AppState) => void; now: number }
+type LibraryProps = StudyProps & { now: number }
 
-function Library({ state, now, commit, create }: LibraryProps & { create: () => void }) {
+function Library({ state, now, commit, finish, create }: LibraryProps & { create: () => void }) {
   const [query, setQuery] = useState('')
   const decks = state.decks.filter(d => d.name.toLowerCase().includes(query.trim().toLowerCase()))
   const counts = new Map(state.decks.map(d => [d.id, { total: 0, due: 0, next: Infinity }]))
@@ -65,7 +68,7 @@ function Library({ state, now, commit, create }: LibraryProps & { create: () => 
                 <span className="due">{count.due} due</span>
               </Link>
               {count.due || state.session?.deckId === deck.id ?
-                <StudyButton state={state} deck={deck} commit={commit} /> :
+                <StudyButton state={state} deck={deck} commit={commit} finish={finish} /> :
                 <Link className="nextReview" to={deckPath(deck)}>{count.total ?
                   'Next review · ' + new Date(count.next).toLocaleString() : 'Add your first card'}</Link>}
             </article>
@@ -122,26 +125,19 @@ function Preferences({ state, commit }: Pick<LibraryProps, 'state' | 'commit'>) 
       <p>Schedule new reviews in minutes instead of days. Existing review times stay the same.</p>
       {error && <p role="alert" className="error">{error}</p>}
     </section>
+    <Backups state={state} commit={commit} />
   </>
-}
-
-function downloadOriginal() {
-  const original = readRaw()
-  if (original === null) return
-  const url = URL.createObjectURL(new Blob([original], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.download = 'recall-recovery.txt'
-  link.href = url
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function App() {
   const { pathname } = useLocation()
+  const quiz = useMatch('/deck/:id/quiz')
+  const navigate = useNavigate()
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
   const [{ state, issue }, setLibrary] = useState(loadState)
+  const [result, setResult] = useState<{ session: StudySession; endedAt: number } | null>(null)
   const [creating, setCreating] = useState(false)
   const [saveError, setSaveError] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -172,10 +168,33 @@ function App() {
     }
     setSaveError(false)
     setNow(Date.now())
+    setResult(null)
     setLibrary({ state: next, issue: issue === 'unavailable' ? issue : null })
   }
 
-  const props = { state, commit, now }
+  function finish(session: StudySession, endedAt: number) {
+    setResult({ session, endedAt })
+    if (pathname !== '/study') navigate('/study')
+  }
+
+  const props = { state, commit, now, finish }
+  if (pathname === '/study' && result) {
+    const deck = state.decks.find(d => d.id === result.session.deckId)
+    if (!deck) return <Navigate to="/" replace />
+    return <div className="app studying" data-theme={state.settings.theme}>
+      <StudyResults {...result} deck={deck} onDone={() => navigate('/', { replace: true })} />
+    </div>
+  }
+  if (quiz) {
+    const deck = state.decks.find(d => d.id === quiz.params.id)
+    if (!deck) return <Navigate to="/" replace />
+    const cards = state.cards.filter(c => c.deckId === deck.id)
+    if (!cards.length) return <Navigate to={deckPath(deck)} replace />
+    return <div className="app studying" data-theme={state.settings.theme}>
+      <Quiz key={deck.id} deck={deck} cards={cards}
+        onDone={() => navigate(deckPath(deck), { replace: true })} />
+    </div>
+  }
   if (pathname === '/study') return <div className="app studying" data-theme={state.settings.theme}>
     <Study {...props} />
   </div>
@@ -197,11 +216,8 @@ function App() {
       {!issue && !saveError && <small><HardDrive />Saved on this device</small>}
     </aside>
     <main>
-      {state.session && <Link className="back" to="/study">Resume unfinished session →</Link>}
-      {issue === 'corrupt' && <div role="alert" className="warning">
-        Recall couldn’t read your library. The original is safe until you confirm a replacement.
-        <button onClick={downloadOriginal}>Download original</button>
-      </div>}
+      {state.session && <Link className="resume" to="/study">Resume unfinished session →</Link>}
+      {issue === 'corrupt' && <RecoveryNotice />}
       {issue === 'unavailable' && <p className="warning" role="alert">Storage unavailable. Changes will be lost on reload.</p>}
       {saveError && <p className="warning" role="alert">Saving failed. Check your browser’s storage.</p>}
       <Routes>

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import type { AppState, Card, Deck } from './domain/model'
+import { ArrowLeft, PenLine, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import type { Card, Deck } from './domain/model'
 import { isDue } from './domain/leitner'
 import { deleteBasicCard, deleteDeck } from './domain/library'
 import { removeClozeCard } from './domain/cloze'
 import { CardEditor, ConfirmDelete, DeckEditor, DeckIcon, Dialog } from './Editors'
 import { Flashcard } from './Flashcard'
-import { StudyButton } from './Study'
+import { StudyButton, type StudyProps } from './Study'
 
 type Action = { type: 'add' | 'editDeck' | 'deleteDeck' }
   | { type: 'edit' | 'preview' | 'delete'; card: Card }
@@ -22,9 +22,7 @@ function Preview({ card, close }: { card: Card; close: () => void }) {
   </Dialog>
 }
 
-export function Cards({ state, now, deck, commit }: {
-  state: AppState; now: number; deck?: Deck; commit: (next: AppState) => void
-}) {
+export function Cards({ state, now, deck, commit, finish }: StudyProps & { now: number; deck?: Deck }) {
   const navigate = useNavigate()
   const [action, setAction] = useState<Action | null>(null)
   const [query, setQuery] = useState('')
@@ -49,7 +47,8 @@ export function Cards({ state, now, deck, commit }: {
           <button aria-label="Edit deck" title="Edit deck" onClick={() => setAction({ type: 'editDeck' })}><Pencil /></button>
           <button aria-label="Delete deck" title="Delete deck" onClick={() => setAction({ type: 'deleteDeck' })}><Trash2 /></button>
           {cards.length > 0 && <button className="secondary" onClick={() => setAction({ type: 'add' })}><Plus />Add card</button>}
-          {(next <= now || deck.id === state.session?.deckId) && <StudyButton state={state} deck={deck} commit={commit} />}
+          {cards.length > 0 && <button className="secondary" onClick={() => navigate('quiz')}><PenLine />Written quiz</button>}
+          {(next <= now || deck.id === state.session?.deckId) && <StudyButton state={state} deck={deck} commit={commit} finish={finish} />}
         </div>
       </div>
     </> : <h1>All cards</h1>}

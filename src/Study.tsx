@@ -4,20 +4,29 @@ import { BookOpen, Play, Timer } from 'lucide-react'
 import type { AppState, Card, Deck, Grade, StudyMode, StudySession } from './domain/model'
 import { gradeCard, restoreGrade, startSession, type GradeStep } from './domain/study'
 import { Dialog } from './Editors'
-import { StudyResults, StudyView } from './StudyView'
+import { StudyView } from './StudyView'
 
-type Props = { state: AppState; commit: (next: AppState) => void }
-type Result = { session: StudySession; endedAt: number }
+export type StudyProps = {
+  state: AppState
+  commit: (next: AppState) => void
+  finish: (session: StudySession, endedAt: number) => void
+}
 
-export function StudyButton({ state, commit, deck }: Props & { deck: Deck }) {
+export function StudyButton({ state, commit, deck, finish }: StudyProps & { deck: Deck }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
   const current = state.session
   if (current?.deckId === deck.id) return <Link className="primary" to="/study"><Play />Resume</Link>
 
-  function start(mode: StudyMode) {
+  function choose(mode: StudyMode | 'end') {
     try {
+      if (mode === 'end') {
+        if (!current) return
+        commit({ ...state, session: null })
+        finish(current, Date.now())
+        return
+      }
       commit(startSession(state, deck.id, mode, Date.now()))
       navigate('/study')
     } catch (e) {
@@ -29,29 +38,29 @@ export function StudyButton({ state, commit, deck }: Props & { deck: Deck }) {
     <button className="primary" onClick={() => { setOpen(true); setError('') }}><Play />Study</button>
     {open && <Dialog title={current ? 'Session in progress' : 'Study ' + deck.name} close={() => setOpen(false)}>
       {current ? <>
-        <p>Resume your current session to finish it or end it early before starting another.</p>
-        <footer><Link className="primary" to="/study">Resume session</Link></footer>
+        <p>Resume your current session or end it now. Unanswered cards will stay unchanged.</p>
+        <footer>
+          <button className="secondary" onClick={() => choose('end')}>End session</button>
+          <Link className="primary" to="/study">Resume session</Link>
+        </footer>
       </> : <>
         <p>Study the cards due now. Choose your own pace or take 15 seconds per card.</p>
         <footer>
-          <button className="secondary" onClick={() => start('timed')}><Timer />Timed</button>
-          <button className="primary" onClick={() => start('normal')}><BookOpen />Normal</button>
+          <button className="secondary" onClick={() => choose('timed')}><Timer />Timed</button>
+          <button className="primary" onClick={() => choose('normal')}><BookOpen />Normal</button>
         </footer>
-        {error && <p className="error" role="alert">{error}</p>}
       </>}
+      {error && <p className="error" role="alert">{error}</p>}
     </Dialog>}
   </>
 }
 
-export function Study({ state, commit }: Props) {
-  const navigate = useNavigate()
-  const [result, setResult] = useState<Result | null>(null)
+export function Study({ state, commit, finish }: StudyProps) {
   const [history, setHistory] = useState<GradeStep[]>([])
   const [error, setError] = useState('')
   const [initialCount] = useState(state.session?.reviews.length ?? 0)
   const { session } = state
-  const deck = state.decks.find(d => d.id === (result?.session ?? session)?.deckId)
-  if (deck && result) return <StudyResults {...result} deck={deck} onDone={() => navigate('/', { replace: true })} />
+  const deck = state.decks.find(d => d.id === session?.deckId)
   const card = session && state.cards.find(c => c.id === session.cardIds[session.reviews.length])
   if (!deck || !card || !session) return <Navigate to="/" replace />
 
@@ -72,7 +81,7 @@ export function Study({ state, commit }: Props) {
     const next = gradeCard(state, card.id, outcome, at)
     if (!save(next.state)) return false
     if (next.finished) {
-      setResult({ session: next.finished, endedAt: at })
+      finish(next.finished, at)
     } else if (session.mode === 'normal') {
       const review = next.state.session?.reviews.at(-1)
       const updated = next.state.cards.find(c => c.id === card.id)
@@ -95,7 +104,7 @@ export function Study({ state, commit }: Props) {
       onUndo={cursor > 0 ? () => restore('undo') : undefined}
       onRedo={cursor < history.length ? () => restore('redo') : undefined}
       end={() => {
-        if (save({ ...state, session: null })) setResult({ session, endedAt: Date.now() })
+        if (save({ ...state, session: null })) finish(session, Date.now())
       }} />
   </>
 }

@@ -127,6 +127,7 @@ select { cursor: pointer; flex-shrink: 0; }
 a.nextReview { text-align: center; border: 1px solid var(--line); border-radius: 9px; color: var(--label); }
 a.nextReview:hover { background: var(--wash); }
 .heading .actions { flex-shrink: 1; flex-wrap: wrap; }
+.heading:has(.actions) { flex-wrap: wrap; }
 .deck h3 { color: var(--ink); margin: 18px 0 10px; }
 .symbol { display: inline-grid; place-items: center; flex-shrink: 0; }
 .deck .symbol, h1 .symbol { width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, currentColor 12%, transparent); }
@@ -134,6 +135,8 @@ a.nextReview:hover { background: var(--wash); }
 .due { font-size: .81rem; color: var(--label); font-weight: 550; }
 .deck .due { float: right; }
 .back { color: var(--muted); margin-bottom: 24px; }
+.resume { display: block; color: var(--label); background: var(--wash); padding: 12px 16px; border-radius: 9px; margin-bottom: 20px; }
+.resume:hover { text-decoration: underline; }
 .back:hover, .notice button { color: var(--label); }
 .notice { padding: 40px 0; text-align: center; color: var(--muted); }
 .actions, .choices, footer { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -201,6 +204,8 @@ dialog > footer { margin-top: 24px; }
   .shortcuts, aside small { display: none; }
   main { padding: 28px 0 calc(100px + env(safe-area-inset-bottom)); }
   .heading { flex-wrap: wrap; }
+  .heading .actions { width: 100%; }
+  .heading .actions .primary { flex-grow: 1; }
   .stats { margin-top: 20px; padding: 16px 0; }
   dt { font-size: .78rem; gap: 5px; }
   dt svg { width: 14px; }
