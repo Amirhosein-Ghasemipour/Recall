@@ -75,6 +75,8 @@ export function parseState(value: unknown): AppState {
     check(isRecord(item), 'Invalid deck.')
     const { id, name, color, icon } = item
     check(text(id) && !deckIds.has(id), 'Missing or duplicate deck ID.')
+    check(id !== '.' && id !== '..' && !/[\\/:?#[\]@!$&'()*+,;=%\uD800-\uDFFF]/u.test(id),
+      'A deck ID contains characters that cannot be used in a deck link.')
     check(text(name) && text(color) && text(icon), 'Missing deck name, color or icon.')
     const key = name.trim().toLowerCase()
     check(!names.has(key), 'Duplicate deck name.')

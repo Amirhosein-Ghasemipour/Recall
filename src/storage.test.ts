@@ -36,7 +36,9 @@ test('first run starts empty, then reload restores the library, settings and pro
   expect(loadState()).toEqual({ state, issue: null })
 })
 
-test.each(['', '{', 'null', '{"decks":[]}'])('preserves invalid data for recovery (%j)', raw => {
+test.each(['', '{', 'null', '{"decks":[]}', JSON.stringify({
+  ...emptyState(), decks: [{ ...deck, id: '\uD800' }],
+})])('preserves invalid data for recovery (%j)', raw => {
   const setItem = vi.fn()
   vi.stubGlobal('localStorage', { getItem: () => raw, setItem })
   expect(loadState()).toEqual({ state: emptyState(), issue: 'corrupt' })
