@@ -1,0 +1,23 @@
+.question, .misses {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.question, .misses li { padding: clamp(18px, 4vw, 32px); }
+.question h2, .misses h3, .answers dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.question h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.4; margin-bottom: 28px; }
+.question label { font-size: .9rem; font-weight: 550; }
+.question textarea { display: block; margin-top: 8px; font-size: 1rem; }
+.question strong, .totals, .totals span { display: flex; align-items: center; gap: 7px; }
+.action { display: flex; justify-content: flex-end; margin-top: 18px; }
+.action button { min-width: 154px; }
+.name { overflow-wrap: anywhere; margin-bottom: 12px; }
+.totals { gap: 24px; flex-wrap: wrap; font-size: 1rem; font-weight: 600; margin-bottom: 32px; }
+.misses { list-style: none; padding: 0; margin: 16px 0 42px; }
+.misses li + li { border-top: 1px solid var(--line); }
+.answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.answers dd { font-size: 1rem; line-height: 1.5; letter-spacing: normal; font-weight: 450; }
+@media (max-width: 540px) {
+  .answers { grid-template-columns: 1fr; }
+  .action button { width: 100%; }
+}
