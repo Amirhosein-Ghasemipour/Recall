@@ -49,13 +49,16 @@ function sharedWords(a: string, b: string, before: boolean): number {
   return count
 }
 
-function matchCards(cards: ClozeCard[], previous: Blank[], blanks: Blank[]) {
+function matchCards(cards: ClozeCard[], previous: Blank[], blanks: Blank[], prompts: { question: string }[]) {
   const pairs = cards.flatMap(card => {
     const old = previous[card.blankIndex]
     if (!old) return []
     return blanks.flatMap((blank, index) => {
       if (blank.answer !== old.answer) return []
-      const score = sharedWords(old.before, blank.before, true) + sharedWords(old.after, blank.after, false)
+      // Unwrapping a sibling leaves this question identical, even for repeated math symbols.
+      const score = card.question === prompts[index]?.question
+        ? Infinity
+        : sharedWords(old.before, blank.before, true) + sharedWords(old.after, blank.after, false)
       return [{ card, index, score }]
     })
   })
@@ -95,8 +98,9 @@ export function saveCloze(state: AppState, source: ClozeSource, now: number, mak
   const siblings = state.cards
     .filter((card): card is ClozeCard => card.type === 'cloze' && card.sourceId === source.id)
     .sort((a, b) => a.blankIndex - b.blankIndex)
-  const matches = matchCards(siblings, previous, blanks)
-  const replacements = questions(blanks).map((prompt, blankIndex): ClozeCard => ({
+  const prompts = questions(blanks)
+  const matches = matchCards(siblings, previous, blanks, prompts)
+  const replacements = prompts.map((prompt, blankIndex): ClozeCard => ({
     ...(matches.get(blankIndex) ?? { id: makeId(), ...initialSchedule(now) }),
     type: 'cloze',
     sourceId: source.id,

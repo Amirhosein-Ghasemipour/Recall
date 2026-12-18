@@ -66,6 +66,17 @@ test('deleting a duplicate preserves the card identified by its following words'
   expect(updated.cards).toMatchObject([{ id: '2', box: 2, nextReviewAt: 899, blankIndex: 0 }])
 })
 
+test.each([
+  ['x + [[x]] = [[2x]]', '2', 2, 899],
+  ['[[x]] + x = [[2x]]', '1', 5, 900],
+] as const)('unwrapping either x preserves the other in %s', (text, id, box, nextReviewAt) => {
+  const updated = save(studied('[[x]] + [[x]] = [[2x]]'), text)
+  expect(updated.cards).toMatchObject([
+    { id, box, nextReviewAt, answer: 'x' },
+    { id: '3', box: 2, nextReviewAt: 898, answer: '2x' },
+  ])
+})
+
 test('indistinguishable duplicates keep source order regardless of stored card order', () => {
   const original = studied('[[X]][[X]]')
   const updated = save({ ...original, cards: [...original.cards].reverse() }, '[[X]][[X]][[X]]')
