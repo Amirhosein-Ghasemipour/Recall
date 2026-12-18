@@ -6,7 +6,7 @@ import { Dialog } from './Editors'
 import { readRaw } from './storage'
 
 type Props = { state: AppState; commit: (next: AppState) => void }
-type Pending = { name: string; next: AppState; original: AppState; stored: string | null | undefined }
+type Pending = { name: string; next: AppState; original: AppState }
 
 function downloadText(text: string, name: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }))
@@ -36,14 +36,6 @@ export function RecoveryNotice() {
   </div>
 }
 
-function snapshot() {
-  try {
-    return readRaw()
-  } catch {
-    return undefined
-  }
-}
-
 export function Backups({ state, commit }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Pending | null>(null)
@@ -67,10 +59,9 @@ export function Backups({ state, commit }: Props) {
     setStatus('')
     setPending(null)
     setReading(true)
-    const stored = snapshot()
     try {
       const next = parseBackup(await file.text(), state.settings)
-      setPending({ name: file.name, next, original: state, stored })
+      setPending({ name: file.name, next, original: state })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not read the backup.')
     } finally {
@@ -81,7 +72,7 @@ export function Backups({ state, commit }: Props) {
   function replace() {
     if (!pending) return
     setPending(null)
-    if (pending.original !== state || pending.stored !== snapshot()) {
+    if (pending.original !== state) {
       setError('Your library changed. Review the latest changes and select the file again.')
       return
     }

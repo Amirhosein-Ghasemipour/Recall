@@ -5,7 +5,8 @@ import { Check, Copy, Layers, Monitor, Moon, Plus, Search, Settings, Sun, HardDr
 import '@fontsource-variable/geist'
 import type { AppState, Deck, StudySession, Theme } from './domain/model'
 import { isDue } from './domain/leitner'
-import { loadState, saveState } from './storage'
+import { LibraryConflict, loadState, saveState, STORAGE_KEY } from './storage'
+import { useStudyMemory } from './useStudyMemory'
 import { DeckEditor, DeckIcon } from './Editors'
 import { Cards } from './Cards'
 import { Study, StudyButton, type StudyProps } from './Study'
@@ -136,7 +137,16 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
-  const [{ state, issue }, setLibrary] = useState(loadState)
+  const [{ state, issue, raw }, setLibrary] = useState(loadState)
+  const memory = useStudyMemory(state.session)
+  const [stale, setStale] = useState(false)
+  useEffect(() => {
+    function checkLibrary(event: StorageEvent) {
+      if ((event.key === STORAGE_KEY || event.key === null) && event.newValue !== raw) setStale(true)
+    }
+    window.addEventListener('storage', checkLibrary)
+    return () => window.removeEventListener('storage', checkLibrary)
+  }, [raw])
   const [result, setResult] = useState<{ session: StudySession; endedAt: number } | null>(null)
   const [creating, setCreating] = useState(false)
   const [saveError, setSaveError] = useState(false)
@@ -155,21 +165,26 @@ function App() {
   }, [now, state.cards])
 
   function commit(next: AppState) {
+    let saved = raw
     if (issue === 'corrupt' && !window.confirm('Replace unreadable data with this new library? The original cannot be recovered afterwards.')) {
       throw new Error('Canceled. Your original data is untouched.')
     }
     if (issue !== 'unavailable') {
       try {
-        saveState(next)
-      } catch {
+        saved = saveState(next, raw)
+      } catch (error) {
+        if (error instanceof LibraryConflict) {
+          setStale(true)
+          throw error
+        }
         setSaveError(true)
-        throw new Error('Could not save. Check browser storage and try again.')
+        throw new Error('Could not save. Check browser storage and try again.', { cause: error })
       }
     }
     setSaveError(false)
     setNow(Date.now())
     setResult(null)
-    setLibrary({ state: next, issue: issue === 'unavailable' ? issue : null })
+    setLibrary({ state: next, raw: saved, issue: issue === 'unavailable' ? issue : null })
   }
 
   function finish(session: StudySession, endedAt: number) {
@@ -178,6 +193,13 @@ function App() {
   }
 
   const props = { state, commit, now, finish }
+  if (stale) return <div className="app studying" data-theme={state.settings.theme}>
+    <main>
+      <h1>Library changed in another tab</h1>
+      <p className="nextReview">Reload to use the latest saved progress. Unsaved edits in this tab will be lost.</p>
+      <button className="primary" onClick={() => window.location.reload()}>Reload library</button>
+    </main>
+  </div>
   if (pathname === '/study' && result) {
     const deck = state.decks.find(d => d.id === result.session.deckId)
     if (!deck) return <Navigate to="/" replace />
@@ -196,7 +218,7 @@ function App() {
     </div>
   }
   if (pathname === '/study') return <div className="app studying" data-theme={state.settings.theme}>
-    <Study {...props} />
+    <Study {...props} memory={memory} />
   </div>
   return <div className="app" data-theme={state.settings.theme}>
     <aside>

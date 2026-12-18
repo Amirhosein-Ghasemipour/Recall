@@ -1,8 +1,9 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { BookOpen, Play, Timer } from 'lucide-react'
 import type { AppState, Card, Deck, Grade, StudyMode, StudySession } from './domain/model'
-import { gradeCard, restoreGrade, startSession, type GradeStep } from './domain/study'
+import { gradeCard, restoreGrade, startSession } from './domain/study'
+import type { useStudyMemory } from './useStudyMemory'
 import { Dialog } from './Editors'
 import { StudyView } from './StudyView'
 
@@ -55,16 +56,14 @@ export function StudyButton({ state, commit, deck, finish }: StudyProps & { deck
   </>
 }
 
-export function Study({ state, commit, finish }: StudyProps) {
-  const [history, setHistory] = useState<GradeStep[]>([])
+export function Study({ state, commit, finish, memory }: StudyProps & { memory: ReturnType<typeof useStudyMemory> }) {
+  const { history, setHistory, cursor, getDeadline } = memory
   const [error, setError] = useState('')
-  const [initialCount] = useState(state.session?.reviews.length ?? 0)
   const { session } = state
   const deck = state.decks.find(d => d.id === session?.deckId)
   const card = session && state.cards.find(c => c.id === session.cardIds[session.reviews.length])
   if (!deck || !card || !session) return <Navigate to="/" replace />
 
-  const cursor = session.reviews.length - initialCount
   function save(next: AppState) {
     try {
       commit(next)
@@ -100,7 +99,7 @@ export function Study({ state, commit, finish }: StudyProps) {
   return <>
     {error && <p className="warning" role="alert">{error}</p>}
     <Turn key={card.id} card={card} session={session} deck={deck} testMode={state.settings.testMode}
-      grade={grade}
+      grade={grade} getDeadline={getDeadline}
       onUndo={cursor > 0 ? () => restore('undo') : undefined}
       onRedo={cursor < history.length ? () => restore('redo') : undefined}
       end={() => {
@@ -109,32 +108,36 @@ export function Study({ state, commit, finish }: StudyProps) {
   </>
 }
 
-const limitMs = 15_000
-
-function Turn({ card, deck, session, testMode, grade, onUndo, onRedo, end }: {
+function Turn({ card, deck, session, testMode, grade, getDeadline, onUndo, onRedo, end }: {
   card: Card; deck: Deck; session: StudySession; testMode: boolean
   grade: (outcome: Grade, at: number) => boolean
+  getDeadline: () => number
   onUndo?: () => void; onRedo?: () => void; end: () => void
 }) {
   const timed = session.mode === 'timed'
-  const [deadline] = useState(() => Date.now() + limitMs)
-  const [seconds, setSeconds] = useState(limitMs / 1000)
+  const [seconds, setSeconds] = useState(15)
   const [revealed, setRevealed] = useState(false)
   const [exiting, setExiting] = useState(false)
   const submitted = useRef(false)
 
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [revealed])
+
   function submit(outcome: Grade) {
     if (submitted.current) return
+    const deadline = getDeadline()
     const now = Date.now()
-    const expired = timed && now >= deadline
+    const expired = now >= deadline
     if (!expired && (!revealed || outcome === 'timeout')) return
     submitted.current = true
     if (!grade(expired ? 'timeout' : outcome, expired ? deadline : now)) submitted.current = false
   }
 
   const expire = useEffectEvent(() => submit('timeout'))
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!timed) return
+    const deadline = getDeadline()
     let timer: ReturnType<typeof setTimeout>
     function tick() {
       clearTimeout(timer)
@@ -143,13 +146,13 @@ function Turn({ card, deck, session, testMode, grade, onUndo, onRedo, end }: {
       if (left <= 0) expire()
       else timer = setTimeout(tick, left % 1000 || 1000)
     }
-    timer = setTimeout(tick, 1000)
+    tick()
     document.addEventListener('visibilitychange', tick)
     return () => {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', tick)
     }
-  }, [timed, deadline])
+  }, [timed, getDeadline])
 
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (exiting || event.repeat || event.altKey || event.isComposing) return
@@ -162,7 +165,7 @@ function Turn({ card, deck, session, testMode, grade, onUndo, onRedo, end }: {
     } else if (event.key === 'Escape') {
       event.preventDefault()
       setExiting(true)
-    } else if (event.key === ' ' && !revealed) {
+    } else if (event.key === ' ' && !revealed && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault()
       setRevealed(true)
     } else if (event.key === '1' || event.key === '2') {

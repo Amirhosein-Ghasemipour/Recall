@@ -6,7 +6,7 @@ Create a deck and open it to add cards. Choose **Basic** for a question and answ
 
 Select **Study** on a deck with due cards. **Normal** lets you review at your own pace. **Timed** gives you 15 seconds per card, including time spent viewing the answer. Press Space to reveal, 1 for **Missed it** or 2 for **Got it**. In normal sessions, use Ctrl+Z to undo and Ctrl+Y to redo. Use Esc to end a session early and see your results.
 
-The library, settings and unfinished session are saved in this browser’s local storage for the current site. Reloading restores the current card, resets its timer and clears Undo and Redo history. If saved data is unreadable, download the original before confirming a replacement.
+The library, settings and unfinished session are saved in this browser’s local storage for the current site. Back and Resume retain the timer deadline and Undo history. Reloading restores the current card, resets its timer and clears Undo and Redo history. If another tab changes the library, reload the older tab to pick up the new progress. If saved data is unreadable, download the original before confirming a replacement.
 
 For quick verification, enable **Test Mode** in Settings. Future grades schedule reviews in minutes instead of days. The timed study limit stays at 15 seconds.
 

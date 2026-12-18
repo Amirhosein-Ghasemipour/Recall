@@ -23,17 +23,25 @@ const state: AppState = {
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('a stale tab cannot replace a newer grade before its storage event arrives', () => {
+  const saved = JSON.stringify(state)
+  const setItem = vi.fn()
+  vi.stubGlobal('localStorage', { getItem: () => saved, setItem })
+  expect(() => saveState(emptyState(), null)).toThrow(/another tab/)
+  expect(setItem).not.toHaveBeenCalled()
+})
+
 test('first run starts empty, then reload restores the library, settings and progress', () => {
   const data = new Map<string, string>()
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => data.get(key) ?? null,
     setItem: (key: string, value: string) => data.set(key, value),
   })
-  expect(loadState()).toEqual({ state: emptyState(), issue: null })
+  expect(loadState()).toEqual({ state: emptyState(), raw: null, issue: null })
   expect(data.size).toBe(0)
-  saveState(state)
+  const raw = saveState(state, null)
   expect(data.get(STORAGE_KEY)).toBe(JSON.stringify(state))
-  expect(loadState()).toEqual({ state, issue: null })
+  expect(loadState()).toEqual({ state, raw, issue: null })
 })
 
 test.each(['', '{', 'null', '{"decks":[]}', JSON.stringify({
@@ -41,7 +49,7 @@ test.each(['', '{', 'null', '{"decks":[]}', JSON.stringify({
 })])('preserves invalid data for recovery (%j)', raw => {
   const setItem = vi.fn()
   vi.stubGlobal('localStorage', { getItem: () => raw, setItem })
-  expect(loadState()).toEqual({ state: emptyState(), issue: 'corrupt' })
+  expect(loadState()).toEqual({ state: emptyState(), raw, issue: 'corrupt' })
   expect(setItem).not.toHaveBeenCalled()
   expect(readRaw()).toBe(raw)
 })
@@ -51,8 +59,12 @@ test('reports browser access failures and propagates save errors', () => {
     getItem() { throw new Error('Denied') },
     setItem() { throw new Error('Quota exceeded') },
   })
-  expect(loadState()).toEqual({ state: emptyState(), issue: 'unavailable' })
-  expect(() => saveState(state)).toThrow('Quota exceeded')
+  expect(loadState()).toEqual({ state: emptyState(), raw: null, issue: 'unavailable' })
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem() { throw new Error('Quota exceeded') },
+  })
+  expect(() => saveState(state, null)).toThrow('Quota exceeded')
 })
 
 test.each([
@@ -60,6 +72,8 @@ test.each([
   ['invalid theme', { settings: { theme: 'blue', testMode: false } }],
   ['missing deck', { cards: [{ ...basic, deckId: 'unknown' }, cloze] }],
   ['duplicate card ID', { cards: [basic, cloze, basic] }],
+  ['whitespace-padded card ID', { cards: [basic, cloze, { ...basic, id: ' a ' }] }],
+  ['whitespace-padded deck ID', { decks: [deck, { ...deck, id: ' fr ', name: 'French' }] }],
   ['blank answer', { cards: [{ ...basic, answer: ' ' }, cloze] }],
   ['invalid box', { cards: [{ ...basic, box: 0 }, cloze] }],
   ['invalid date', { cards: [{ ...basic, nextReviewAt: 1e30 }, cloze] }],

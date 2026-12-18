@@ -22,3 +22,11 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .answer { animation: reveal 150ms ease-out; }
+}
+
+@keyframes reveal {
+  from { opacity: .4; transform: translateY(4px); }
+}

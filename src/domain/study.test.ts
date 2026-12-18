@@ -36,7 +36,7 @@ test('reload preserves the fixed queue and first grade even when another card be
   expect(first.finished).toBeNull()
   expect(start.session?.reviews).toEqual([])
   expect(start.cards[2]).toMatchObject({ box: 3, nextReviewAt: 500 })
-  saveState(first.state)
+  saveState(first.state, null)
   const { state, issue } = loadState()
   expect(issue).toBeNull()
   expect(state.session).toEqual({

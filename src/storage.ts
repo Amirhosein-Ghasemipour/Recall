@@ -28,6 +28,10 @@ function text(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }
 
+function identifier(value: unknown): value is string {
+  return text(value) && value === value.trim()
+}
+
 function timestamp(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && Number.isFinite(new Date(value).getTime())
 }
@@ -74,7 +78,7 @@ export function parseState(value: unknown): AppState {
   const decks = list(value.decks, 'decks').map(item => {
     check(isRecord(item), 'Invalid deck.')
     const { id, name, color, icon } = item
-    check(text(id) && !deckIds.has(id), 'Missing or duplicate deck ID.')
+    check(identifier(id) && !deckIds.has(id), 'Invalid or duplicate deck ID.')
     check(id !== '.' && id !== '..' && !/[\\/:?#[\]@!$&'()*+,;=%\uD800-\uDFFF]/u.test(id),
       'A deck ID contains characters that cannot be used in a deck link.')
     check(text(name) && text(color) && text(icon), 'Missing deck name, color or icon.')
@@ -89,7 +93,7 @@ export function parseState(value: unknown): AppState {
   const clozeSources = list(value.clozeSources, 'Cloze sources').map(item => {
     check(isRecord(item), 'Invalid Cloze source.')
     const { id, deckId, text: sourceText } = item
-    check(text(id) && !sources.has(id), 'Missing or duplicate Cloze source ID.')
+    check(identifier(id) && !sources.has(id), 'Invalid or duplicate Cloze source ID.')
     check(text(deckId) && deckIds.has(deckId) && text(sourceText), 'Invalid Cloze deck or source text.')
     const blanks = new Map(parseCloze(sourceText).map((blank, index) => [index, blank]))
     sources.set(id, { deckId, blanks })
@@ -100,7 +104,7 @@ export function parseState(value: unknown): AppState {
   for (const item of list(value.cards, 'cards')) {
     check(isRecord(item), 'Invalid card.')
     const { id, deckId, question, answer, box, nextReviewAt, type } = item
-    check(text(id) && !cards.has(id), 'Missing or duplicate card ID.')
+    check(identifier(id) && !cards.has(id), 'Invalid or duplicate card ID.')
     check(text(deckId) && deckIds.has(deckId), 'Card refers to a missing deck.')
     check(text(question) && text(answer), 'Missing card question or answer.')
     check(isBox(box) && timestamp(nextReviewAt), 'Invalid card schedule.')
@@ -127,20 +131,25 @@ export function readRaw(): string | null {
   return localStorage.getItem(STORAGE_KEY)
 }
 
-export function loadState(): { state: AppState; issue: 'corrupt' | 'unavailable' | null } {
+export function loadState(): { state: AppState; raw: string | null; issue: 'corrupt' | 'unavailable' | null } {
   let raw: string | null
   try {
     raw = readRaw()
   } catch {
-    return { state: emptyState(), issue: 'unavailable' }
+    return { state: emptyState(), raw: null, issue: 'unavailable' }
   }
   try {
-    return { state: raw === null ? emptyState() : parseState(JSON.parse(raw)), issue: null }
+    return { state: raw === null ? emptyState() : parseState(JSON.parse(raw)), raw, issue: null }
   } catch {
-    return { state: emptyState(), issue: 'corrupt' }
+    return { state: emptyState(), raw, issue: 'corrupt' }
   }
 }
 
-export function saveState(state: AppState): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+export class LibraryConflict extends Error {}
+
+export function saveState(state: AppState, previous: string | null): string {
+  const raw = JSON.stringify(state)
+  if (readRaw() !== previous) throw new LibraryConflict('Library changed in another tab.')
+  localStorage.setItem(STORAGE_KEY, raw)
+  return raw
 }

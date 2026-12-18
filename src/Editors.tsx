@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Atom, BookOpen, Brackets, Calculator, Check, Code, Globe, Languages, Music, X } from 'lucide-react'
 import type { AppState, Card, Deck } from './domain/model'
 import { saveBasicCard, saveDeck } from './domain/library'
@@ -18,7 +18,7 @@ export function DeckIcon({ deck }: { deck: Pick<Deck, 'color' | 'icon'> }) {
 
 export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog?.showModal()
     dialog?.querySelector<HTMLElement>('input, textarea')?.focus()
