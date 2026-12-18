@@ -21,8 +21,12 @@ export function dueCardIds(cards: readonly Card[], deckId: string, now: number):
     .map(card => card.id)
 }
 
-export function scheduleReview(current: Box, grade: Grade, gradedAt: number, testMode: boolean): Schedule {
+export function reviewPlan(current: Box, grade: Grade): { box: Box; interval: number } {
   const box = grade === 'correct' ? promotedBox[current] : 1
-  const interval = 2 ** (box - 1)
+  return { box, interval: 2 ** (box - 1) }
+}
+
+export function scheduleReview(current: Box, grade: Grade, gradedAt: number, testMode: boolean): Schedule {
+  const { box, interval } = reviewPlan(current, grade)
   return { box, nextReviewAt: gradedAt + interval * (testMode ? minuteMs : dayMs) }
 }
